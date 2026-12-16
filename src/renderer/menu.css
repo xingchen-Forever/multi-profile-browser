@@ -1,0 +1,105 @@
+/* 尺寸与 src/main/context-menu.js 的 MENU_WIDTH / PAD / PAD_IN / ROW_H 对齐 */
+:root {
+  --bg: #ffffff;
+  --line: #dfe3ea;
+  --text: #1c2128;
+  --muted: #8a919e;
+  --hover: rgba(58, 143, 184, 0.13);
+  --danger: #c02626;
+  --danger-hover: rgba(192, 38, 38, 0.09);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font: 12px/1 "Microsoft YaHei UI", "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  color: var(--text);
+  user-select: none;
+}
+
+/* 20px 边距用于容纳投影：blur 9 扩散约 13px，加上 y 偏移 3，留 20 足够且不会被窗口裁掉 */
+body {
+  padding: 20px;
+}
+
+.menu {
+  width: 150px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 3px 9px rgba(15, 23, 42, 0.1);
+}
+
+.submenu {
+  position: absolute;
+  left: 170px;
+  top: 20px;
+  width: 248px;
+  max-height: 322px;
+  overflow-y: auto;
+}
+
+.submenu[hidden] {
+  display: none;
+}
+
+.submenu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.submenu::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.16);
+}
+
+.item {
+  height: 26px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.item:hover {
+  background: var(--hover);
+}
+
+.item .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item .arrow {
+  flex: none;
+  color: var(--muted);
+}
+
+.item.is-disabled {
+  color: var(--muted);
+}
+
+.item.is-disabled:hover {
+  background: transparent;
+}
+
+.item.danger {
+  color: var(--danger);
+}
+
+.item.danger:hover {
+  background: var(--danger-hover);
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self';"
+    />
+    <title>site</title>
+    <link rel="stylesheet" href="site-panel.css" />
+  </head>
+  <body>
+    <div class="panel" id="panel" role="dialog">
+      <div class="panel-head">
+        <div class="host" id="site-host"></div>
+        <button class="x" id="panel-close" title="关闭 (Esc)">×</button>
+      </div>
+      <div class="url" id="site-url"></div>
+
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title" id="conn-title"></div>
+          <div class="row-sub" id="conn-sub"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title">Cookie 和网站数据</div>
+          <div class="row-sub" id="cookie-sub"></div>
+        </div>
+        <button class="mini" id="clear-site">清除</button>
+      </div>
+
+      <div class="perm-title">站点权限</div>
+      <ul class="perm-list" id="perm-list"></ul>
+    </div>
+    <script src="site-panel.js"></script>
+  </body>
+</html>

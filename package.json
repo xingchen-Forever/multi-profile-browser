@@ -1,0 +1,15 @@
+{
+  "name": "multi-profile-browser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-identity browser shell. Each identity owns a real profile directory (L2-style), all hosted in one window.",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "smoke": "electron . --smoke"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

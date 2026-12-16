@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https: http:;"
+    />
+    <title>Multi Profile Browser</title>
+    <link rel="stylesheet" href="shell.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- 左侧身份栏：一个正方形卡片 = 一个独立目录 -->
+      <aside class="rail">
+        <div class="rail-drag"></div>
+        <div class="rail-list" id="profiles"></div>
+        <div class="rail-foot">
+          <button class="id-add" id="btn-add-profile" title="新建会话">+</button>
+          <button class="id-settings" id="btn-settings" title="设置"></button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="chrome">
+          <!-- 第一行：当前身份的标签页。右侧 146px 留给系统窗口按钮 -->
+          <div class="row row-top">
+            <div class="tabs-wrap">
+              <div class="tabs" id="tabs"></div>
+              <button class="tab-add" id="btn-newtab" title="新建标签页 (Ctrl+T)"></button>
+            </div>
+            <div class="drag-fill"></div>
+          </div>
+
+          <!-- 第二行：导航 + 地址栏 -->
+          <div class="row row-nav">
+            <div class="nav-group">
+              <button class="icon" id="btn-back" title="后退 (Alt+←)"></button>
+              <button class="icon" id="btn-forward" title="前进 (Alt+→)"></button>
+              <button class="icon" id="btn-reload" title="刷新 (Ctrl+R)"></button>
+            </div>
+            <form class="omnibox" id="omnibox-form" autocomplete="off">
+              <button class="site-btn" id="btn-site" type="button" title="站点信息"></button>
+              <input id="omnibox" type="text" spellcheck="false" placeholder="输入网址或搜索（Ctrl+L）" />
+            </form>
+            <button class="icon func-btn" id="btn-func" title="历史"></button>
+          </div>
+        </header>
+
+        <div class="stage" id="stage">
+          <div class="stage-hint">
+            <p class="stage-title">当前身份还没有标签页</p>
+            <p class="stage-sub">Ctrl+T 新建，或在上方地址栏输入网址</p>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 重命名 / 删除会话的确认弹窗 -->
+    <div class="modal-layer" id="modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <span class="modal-icon" id="modal-icon" aria-hidden="true" hidden>!</span>
+          <h2 class="modal-title" id="modal-title"></h2>
+        </div>
+        <p class="modal-desc" id="modal-desc"></p>
+        <div class="modal-warn" id="modal-warn" hidden></div>
+        <input
+          class="modal-input"
+          id="modal-input"
+          type="text"
+          maxlength="24"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p class="modal-hint" id="modal-hint"></p>
+        <div class="modal-actions">
+          <button class="btn" id="modal-cancel">取消</button>
+          <button class="btn btn-danger" id="modal-confirm" aria-disabled="true">删除会话</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 设置面板（全局） -->
+    <div class="modal-layer" id="settings-layer" hidden>
+      <div class="modal modal-lg" role="dialog" aria-modal="true">
+        <div class="panel-head">
+          <h2 class="modal-title">设置</h2>
+          <button class="panel-close" id="settings-close" title="关闭 (Esc)">×</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-main">
+            <div class="setting-label">数据目录位置</div>
+            <div class="setting-value" id="data-dir-path"></div>
+          </div>
+          <button class="btn" id="open-data-dir">打开</button>
+        </div>
+        <div class="setting-section">
+          <span class="setting-section-title">后台节流</span>
+          <span class="setting-section-meta">Chromium 启动开关 · 全局生效 · 重启后生效</span>
+        </div>
+        <div class="setting-row">
+          <div class="setting-main">
+            <div class="setting-label">禁止渲染进程后台降级</div>
+            <div class="setting-hint">--disable-renderer-backgrounding：页面在后台时不给渲染进程降级</div>
+          </div>
+          <button
+            class="switch"
+            id="gf-rendererBackgrounding"
+            role="switch"
+            aria-checked="false"
+            aria-label="禁止渲染进程后台降级"
+          ></button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-main">
+            <div class="setting-label">禁止后台定时器节流</div>
+            <div class="setting-hint">--disable-background-timer-throttling：后台页面的定时器不被拉长</div>
+          </div>
+          <button
+            class="switch"
+            id="gf-backgroundTimerThrottling"
+            role="switch"
+            aria-checked="false"
+            aria-label="禁止后台定时器节流"
+          ></button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-main">
+            <div class="setting-label">禁止遮挡窗口后台化</div>
+            <div class="setting-hint">--disable-backgrounding-occluded-windows：窗口被遮挡或最小化时页面不进入后台</div>
+          </div>
+          <button
+            class="switch"
+            id="gf-occludedWindowsBackgrounding"
+            role="switch"
+            aria-checked="false"
+            aria-label="禁止遮挡窗口后台化"
+          ></button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-main">
+            <div class="setting-label">禁止强化唤醒节流</div>
+            <div class="setting-hint">IntensiveWakeUpThrottling：后台越久，定时器不会被越拉越长</div>
+          </div>
+          <button
+            class="switch"
+            id="gf-intensiveWakeUpThrottling"
+            role="switch"
+            aria-checked="false"
+            aria-label="禁止强化唤醒节流"
+          ></button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-main">
+            <div class="setting-label">禁止原生窗口遮挡检测</div>
+            <div class="setting-hint">CalculateNativeWinOcclusion：被其他窗口盖住时不再判定为不可见</div>
+          </div>
+          <button
+            class="switch"
+            id="gf-nativeWinOcclusion"
+            role="switch"
+            aria-checked="false"
+            aria-label="禁止原生窗口遮挡检测"
+          ></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 会话设置面板（每个会话独立） -->
+    <div class="modal-layer" id="profile-settings" hidden>
+      <div class="modal modal-lg" role="dialog" aria-modal="true">
+        <div class="panel-head">
+          <h2 class="modal-title" id="profile-settings-title"></h2>
+          <button class="panel-close" id="profile-settings-close" title="关闭 (Esc)">×</button>
+        </div>
+        <div class="setting-row" data-flag="restoreTabs">
+          <div class="setting-main">
+            <div class="setting-label">重启后自动恢复标签页</div>
+            <div class="setting-hint">关闭后，重启软件时该会话只保留一个空白标签页。</div>
+          </div>
+          <button
+            class="switch"
+            id="pf-restore-tabs"
+            role="switch"
+            aria-checked="true"
+            aria-label="重启后自动恢复标签页"
+          ></button>
+        </div>
+        <div class="setting-section">
+          <span class="setting-section-title">后台节流</span>
+          <span class="setting-section-meta">仅对本会话生效</span>
+        </div>
+        <div class="setting-row" data-flag="noThrottle">
+          <div class="setting-main">
+            <div class="setting-label">禁止后台节流</div>
+            <div class="setting-hint">开启后该会话的计时器与动画不因切后台而降频、页面不被节流。</div>
+            <div class="setting-blocked" id="block-noThrottle" hidden></div>
+          </div>
+          <button
+            class="switch"
+            id="pf-no-throttle"
+            role="switch"
+            aria-checked="false"
+            aria-label="禁止后台节流"
+          ></button>
+        </div>
+        <div class="setting-row" data-flag="keepVisible">
+          <div class="setting-main">
+            <div class="setting-label">保持页面可见（检测不到切后台）</div>
+            <div class="setting-hint">开启后页面永远读到 visibilityState 为 visible，收不到切后台的 visibilitychange 事件。</div>
+            <div class="setting-blocked" id="block-keepVisible" hidden></div>
+          </div>
+          <button
+            class="switch"
+            id="pf-keep-visible"
+            role="switch"
+            aria-checked="false"
+            aria-label="保持页面可见（检测不到切后台）"
+          ></button>
+        </div>
+        <div class="setting-row" data-flag="keepFocus">
+          <div class="setting-main">
+            <div class="setting-label">保持页面聚焦</div>
+            <div class="setting-hint">开启后 document.hasFocus() 恒为 true，页面不会察觉失去焦点。</div>
+            <div class="setting-blocked" id="block-keepFocus" hidden></div>
+          </div>
+          <button
+            class="switch"
+            id="pf-keep-focus"
+            role="switch"
+            aria-checked="false"
+            aria-label="保持页面聚焦"
+          ></button>
+        </div>
+      </div>
+    </div>
+
+    <script src="shell.js"></script>
+  </body>
+</html>
