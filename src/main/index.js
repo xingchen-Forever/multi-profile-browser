@@ -25,11 +25,14 @@ const { openSessionMenu, openMenu, getOpenMenu } = require('./context-menu');
 const history = require('./history');
 const { openSitePanel, getOpenSitePanel } = require('./site-panel');
 const globalSettings = require('./global-settings');
+const { createTray, getTray, getMenuLabels } = require('./tray');
 
 // 全局「后台节流」Chromium 启动开关必须在 app ready 之前生效
 globalSettings.applyCommandLine();
 
 let shell = null;
+// 只有托盘「退出」或 app.quit() 才真正关闭窗口；普通关闭 = 隐藏到托盘
+let isQuitting = false;
 
 // 单实例：同一 userData 目录只允许一个进程，避免两个进程同时写同一批 session 目录
 if (!app.requestSingleInstanceLock()) {
@@ -51,6 +54,7 @@ function bootstrap() {
   });
 
   app.on('before-quit', () => {
+    isQuitting = true;
     if (shell) shell.saveState();
   });
 
@@ -67,6 +71,25 @@ function bootstrap() {
     installShortcuts();
 
     await shell.open();
+
+    // 托盘驻留：关闭窗口改为隐藏，页面继续运行；真正退出走托盘「退出」或 app.quit()
+    shell.win.on('close', (event) => {
+      if (isQuitting) return;
+      event.preventDefault();
+      shell.win.hide();
+    });
+    createTray({
+      onShow: () => {
+        if (shell.win.isMinimized()) shell.win.restore();
+        shell.win.show();
+        shell.win.focus();
+      },
+      onHide: () => shell.win.hide(),
+      onQuit: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    });
 
     if (SMOKE) runSmoke();
     else if (RESTORE_SMOKE) runRestoreSmoke();
@@ -746,6 +769,41 @@ async function runSmoke() {
   await wait(200);
   const tabWidthCheck = { widths: tabWidths, varies: new Set(tabWidths).size > 1, tabsCss: tabWidths2 };
 
+  // 托盘驻留：关闭窗口 → 隐藏不销毁；隐藏期间新标签的慢页面仍加载完成；托盘单击恢复窗口
+  const slowServer = http.createServer((req, res) => {
+    setTimeout(() => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><meta charset="utf-8"><title>后台加载完成</title><h1>slow</h1>');
+    }, 700);
+  });
+  await new Promise((resolve) => slowServer.listen(0, '127.0.0.1', resolve));
+  const slowUrl = `http://127.0.0.1:${slowServer.address().port}/slow`;
+  shell.newTab(slowUrl);
+  await wait(120);
+  shell.win.close();
+  await wait(250);
+  const hiddenByClose = !shell.win.isDestroyed() && !shell.win.isVisible();
+  await wait(1100);
+  const hiddenWc = shell.activeWc();
+  const hiddenTitle = hiddenWc ? hiddenWc.getTitle() : null;
+  const hiddenUrl = hiddenWc ? hiddenWc.getURL() : null;
+  getTray().emit('click');
+  await wait(400);
+  const shownByTray = shell.win.isVisible();
+  if (!shownByTray) shell.win.show();
+  await wait(200);
+  shell.closeTab();
+  await wait(200);
+  slowServer.close();
+  const trayState = {
+    created: !!getTray(),
+    menu: getMenuLabels(),
+    closeHidesWindow: hiddenByClose,
+    loadedWhileHidden: hiddenUrl === slowUrl && hiddenTitle === '后台加载完成',
+    title: hiddenTitle,
+    shownByTray,
+  };
+
   // 每会话设置面板：走菜单同一条事件路径打开；全局开关开着时对应项应置灰
   shell.win.webContents.send('shell:open-profile-settings', second.id);
   await wait(400);
@@ -831,6 +889,7 @@ async function runSmoke() {
           flags: keepFlags,
         },
         overlaySnapshot: { during: snapshotDuring, cleared: snapshotCleared },
+        tray: trayState,
         reset: {
           ok: resetOk,
           before: beforeReset.map((c) => `${c.name}=${c.value}`),

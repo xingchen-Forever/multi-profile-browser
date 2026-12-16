@@ -23,6 +23,7 @@ src/main/
   global-settings.js 全局设置（settings.json）：后台节流 Chromium 启动开关 + applyCommandLine()
   internal-pages.js mprofile:// 协议（历史页静态文件 + 历史 JSON 接口）
   site-panel.js     站点信息面板（透明窗口 + site:* IPC）
+  tray.js           系统托盘（关闭窗口隐藏到托盘；显示/隐藏/退出菜单）
 src/preload/
   shell.js          contextBridge 白名单（window.shellAPI）
   menu.js           contextBridge（window.menuAPI）
@@ -61,6 +62,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - `modal`：五连探 + `contentHidden/contentRestored`
 - `burst`、`normal`、`reset`、`create`、`rename`、`settings`、`hit`、`menu`、`relayout`
 - `menu.edgeOpaquePixels === 0`（投影没有被窗口裁切）
+- `tray`：托盘已创建、菜单项 3 个、`win.close()` 后隐藏未销毁、隐藏期间慢页面仍加载完成、单击托盘恢复显示
 - `globalSettings`（全局后台节流开关数=5、切换持久化、`commandLineFor` 结果）、`profileSettings`（`noThrottle` 被全局禁用置灰且点击无效；`keepVisible/keepFocus` 可切换并持久化），以及 `start.bat smoke-restore` 产出的 `smoke/restore.json`
 - `features`：`menuTemplates`（网页/地址栏右键项）、`historyRecorded/historyIsolated`、`sitePanel`（Cookie 计数与清除后为 0，`clearConfirm` 二次确认）、`permToggle`（位置信息开关 true→false、另一会话不受影响）、`funcMenu`（仅「历史」一项、无二级）、`historyReuse`（重复点历史不新开标签）、`historyDelete`（单条删除）、`historyPage`（mprofile 页面标题/条目/点条目导航）、`tabWidthCheck`（标签宽度随标题不同 + 可滚动）；`visibility.guardOff/guardOn`（前台守卫）
 
@@ -91,6 +93,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - **站点面板清除**：按钮需点两次（3 秒内有效，`is-arming` + 文字「确认清除」）。
 - **菜单**：三项（重命名会话 / 设置 / 删除会话… 或 初始化会话…），无分割线，行高 26，圆角 6，投影 `0 3px 9px rgba(15,23,42,0.1)`，透明边距 20。
 - **功能按钮（地址栏右三道杠）**：`shell:function-menu` → 单级菜单，仅「历史」一项，点击打开 `mprofile://page/history.html`；**已存在该 URL 的标签时直接 `selectTab` 复用**。收藏功能已整体移除（bookmarks.js 已删）。
+- **托盘驻留**：关闭窗口 = 隐藏到托盘（`isQuitting` 为 false 时 `win.on('close')` 会 `preventDefault` + `hide`）；只有托盘「退出」或 `app.quit()` 才真正退出。`before-quit` 置 `isQuitting` 并 `saveState()`。隐藏窗口不销毁 `WebContentsView`，页面继续加载；是否节流由会话 `noThrottle/keepVisible/keepFocus` 与全局后台节流开关决定。
 - **站点面板**：点地址栏前缀图标 → `shell:site-panel` → `site-panel.js` 独立透明窗口；清除只影响该会话该 origin（`clearStorageData({origin})`）。站点权限 6 项可切换（`.mini-switch`）：`site:permission` 写 `permissions.js` 的 per-origin 覆盖值，`applyPolicy` 的 permission handler 按 origin 实时查 `permissions.allowed()`。默认允许：全屏 / 指针锁定 / 写剪贴板；默认拒绝：media / geolocation / notifications。
 - **网页/地址栏右键**：原生 Menu，模板在 `page-menu.js`（`buildPageMenuTemplate` / `buildEditMenuTemplate`），挂在 `tabs.js`（wc context-menu）与 `shell-window.js`（外壳 context-menu）。
 - **会话设置**：`profile.settings.restoreTabs`（默认 true）。关闭后 `saveState()` 不写该会话的标签、`restore()` 不恢复，启动落回空白标签。新增字段要同步 `profiles.js` 的 `DEFAULT_SETTINGS` + `normalizeSettings()`。
@@ -116,6 +119,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 | 增删站点权限项 | `permissions.js` 的 `PERMISSIONS`（key 用 Electron permission 名，如 `geolocation`）；面板会自动多一行开关 |
 | 改历史页面 | `src/renderer/pages/history.{html,css,js}`；数据接口在 `internal-pages.js`（`GET /history`、`POST /history/clear`） |
 | 改历史字段 | `history.js`；文件在 `paths.js` 的 `historyFile`；历史页经 `mprofile://api/history` 读取 |
+| 改托盘菜单 | `tray.js` 的菜单模板与 `getMenuLabels()`；图标 `src/main/assets/tray.png`；关闭行为在 `index.js` 的 `close` 拦截与 `isQuitting` |
 
 ## 版本控制与文档纪律
 
