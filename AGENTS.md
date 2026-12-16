@@ -117,6 +117,16 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 | 改历史页面 | `src/renderer/pages/history.{html,css,js}`；数据接口在 `internal-pages.js`（`GET /history`、`POST /history/clear`） |
 | 改历史字段 | `history.js`；文件在 `paths.js` 的 `historyFile`；历史页经 `mprofile://api/history` 读取 |
 
+## 版本控制与文档纪律
+
+- 仓库位于 `C:\IDEA\multi-profile-browser`，主分支 `main`；`smoke/`、`node_modules/` 不入库。
+- **每次修改都要记录文档**：
+  - 在 `docs/变更记录.md` 顶部追加一条（日期 + 标题 + 要点）；
+  - 同步 `docs/开发文档.md` 对应章节与 §11 验证表，以及本文件相关规则/改动落点。
+- **较大改动**（新功能、行为变化、结构性重构、成组的样式/交互调整）完成后：先跑 `start.bat smoke`（必要时 `start.bat smoke-restore`），再 `git add -A && git commit`；**提交描述使用中文**，可加正文要点。小修小补可累积合并到下一次较大提交。
+- 提交信息含中文时，写成 UTF-8 文件再 `git commit -F <文件>`（bash 命令行直接传中文易被 Windows 代码页弄乱）。
+- 不改写已提交历史：不 `--amend` 已推送提交，不 force push。
+
 ## 行为准则
 
 - **只改用户要求的部分**。曾因顺手给右键菜单加图标/高亮/改位置被要求整体回退。要做超出要求的样式或交互调整，先用一句话说明理由与代价再问。
