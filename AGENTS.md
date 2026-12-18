@@ -24,6 +24,7 @@ src/main/
   internal-pages.js mprofile:// 协议（历史页静态文件 + 历史 JSON 接口）
   site-panel.js     站点信息面板（透明窗口 + site:* IPC）
   tray.js           系统托盘（关闭窗口隐藏到托盘；显示/隐藏/退出菜单）
+  assets/tray.png   托盘图标（64×64）
 src/preload/
   shell.js          contextBridge 白名单（window.shellAPI）
   menu.js           contextBridge（window.menuAPI）
@@ -81,6 +82,11 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 7. **`resetProfile` 会清标签页**（用户确认符合语义），默认会话只可初始化不可删。
 8. `start.bat` 必须保持纯 ASCII、CRLF、无 BOM（cmd 按 OEM 代码页读文件，含中文或 BOM 必炸）。
 9. 主进程 `profiles.create/rename` 对空名与重名返回 `null`，渲染层也要拦（双重）。
+10. **冒烟重跑前先清理**：失败后 `smoke/userdata` 残留「测试会话」会让下次 `createProfile` 拿到 null 崩溃；必须 `taskkill //F //IM electron.exe` 再 `rm -rf smoke` 再跑。
+11. **冒烟里 minimize/hide 不会让 visibilityState 变 hidden**（关开关也一样），`getBackgroundThrottling()` 也不可靠；前台验证看 `window.__kf` 与 `hasFocus`。
+12. **HTML id 与 JS 查询名必须两端一致**：曾出现 `pf-noThrottle` vs `pf-no-throttle`，`executeJavaScript` 抛 `Script failed to execute` 并挂到超时。
+13. **写中文到命令行/脚本**：bash 里 `node -e "中文"` 会被代码页弄乱，用 UTF-8 文件 + `node <文件>`；git 中文提交用 `git commit -F <utf8 文件>`。
+14. **工具层偶发重试**：看到 `Cannot find module <刚删的临时脚本>` 先检查文件是否已生效（改动可能已在第一次执行时落盘），不要盲目重复打补丁。
 
 ## 交互规则速查
 
@@ -124,6 +130,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 ## 版本控制与文档纪律
 
 - 仓库位于 `C:\IDEA\multi-profile-browser`，主分支 `main`；`smoke/`、`node_modules/` 不入库。
+- 完整开发历史、偏好、踩坑的原始记录在 `docs/工作日志/2026-12-1x.md`（由工作区记忆复制入库）；整理版见 `docs/开发文档.md` §12 偏好、§16 环境与工具踩坑，以及本文件「硬约束」。
 - **每次修改都要记录文档**：
   - 在 `docs/变更记录.md` 顶部追加一条（日期 + 标题 + 要点）；
   - 同步 `docs/开发文档.md` 对应章节与 §11 验证表，以及本文件相关规则/改动落点。
