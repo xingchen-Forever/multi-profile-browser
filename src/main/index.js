@@ -253,6 +253,23 @@ async function runSmoke() {
   const out = path.join(PROJECT_ROOT, 'smoke');
   fs.mkdirSync(out, { recursive: true });
 
+  // WebContentsView 的 capturePage 偶发 "Current display surface not available for capture"
+  // （新视图尚未呈现首帧 / 窗口刚切回），重试几次直到拿到非空图片
+  const capture = async (wc, tries = 12) => {
+    let lastError = null;
+    for (let i = 0; i < tries; i += 1) {
+      try {
+        const image = await wc.capturePage();
+        if (image && !image.isEmpty()) return image;
+        lastError = new Error('capturePage returned empty image');
+      } catch (error) {
+        lastError = error;
+      }
+      await wait(150);
+    }
+    throw lastError || new Error('capturePage failed');
+  };
+
   const page = (title, bg) =>
     'data:text/html;charset=utf-8,' +
     encodeURIComponent(
@@ -280,7 +297,7 @@ async function runSmoke() {
 
   const wc = shell.activeWc();
   if (wc) {
-    const contentShot = await wc.capturePage();
+    const contentShot = await capture(wc);
     fs.writeFileSync(path.join(out, 'content.png'), contentShot.toPNG());
   }
 
@@ -572,7 +589,7 @@ async function runSmoke() {
   });
   await wait(500);
   const menuBounds = menuWin.getBounds();
-  const menuShot = await menuWin.webContents.capturePage();
+  const menuShot = await capture(menuWin.webContents);
   fs.writeFileSync(path.join(out, 'menu.png'), menuShot.toPNG());
   // 最外圈像素若全是透明的，说明投影完整落在窗口内、没有被裁
   const menuSize = menuShot.getSize();
@@ -666,7 +683,7 @@ async function runSmoke() {
   let siteState = null;
   let permToggle = null;
   if (sitePanel) {
-    const shot = await sitePanel.win.webContents.capturePage();
+    const shot = await capture(sitePanel.win.webContents);
     fs.writeFileSync(path.join(out, 'site-panel.png'), shot.toPNG());
     siteState = await sitePanel.win.webContents.executeJavaScript(
       '(() => ({ host: document.getElementById("site-host").textContent,' +
@@ -685,7 +702,7 @@ async function runSmoke() {
       'document.querySelectorAll("#perm-list .mini-switch")[4].getAttribute("aria-checked")',
     );
     const otherSessionUnaffected = permissions.allowed(second.id, testOrigin, 'geolocation');
-    const permShot = await sitePanel.win.webContents.capturePage();
+    const permShot = await capture(sitePanel.win.webContents);
     fs.writeFileSync(path.join(out, 'site-panel-perm.png'), permShot.toPNG());
 
     // 再点一次恢复拒绝
@@ -756,7 +773,7 @@ async function runSmoke() {
   const historyWc = shell.activeWc();
   let historyPage = null;
   if (historyWc) {
-    const pageShot = await historyWc.capturePage();
+    const pageShot = await capture(historyWc);
     fs.writeFileSync(path.join(out, 'history.png'), pageShot.toPNG());
     historyPage = await historyWc.executeJavaScript(
       '(() => ({ url: location.href, title: document.title,' +

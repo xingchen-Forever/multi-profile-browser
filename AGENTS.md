@@ -93,6 +93,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 14. **工具层偶发重试**：看到 `Cannot find module <刚删的临时脚本>` 先检查文件是否已生效（改动可能已在第一次执行时落盘），不要盲目重复打补丁。
 15. **冒烟对异步操作要轮询，不要固定 wait**：遮罩快照/内容恢复已改为轮询等待（打开最多 3 秒、关闭最多 2 秒）；新增异步断言照此写，避免机器卡顿时偶发误报。
 16. **会销毁窗口/触发导航的 `executeJavaScript` 点击不要 await**（菜单项点击、站点面板关闭、历史条目点击）：Promise 可能永不 settle，整轮冒烟挂到超时；用冒烟里的 `fire(wc, code)` 发后即忘 + 等待校验。`runSmoke()` 外层已有 `.catch` 兜底 `app.exit(1)`。
+17. **`capturePage()` 偶发 `Current display surface not available for capture`**（新视图首帧未就绪）：截图用冒烟里的 `capture(wc)` 重试封装（12×150ms 取非空图），不要直接 `await wc.capturePage()`。
 
 ## 交互规则速查
 
@@ -136,7 +137,8 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 
 ## 版本控制与文档纪律
 
-- 仓库位于 `C:\IDEA\multi-profile-browser`，主分支 `main`；`smoke/`、`node_modules/` 不入库。
+- 仓库位于 `C:\IDEA\multi-profile-browser`，主分支 `main`；`smoke/`、`node_modules/` 不入库。远程 `origin`：`https://github.com/xingchen-Forever/multi-profile-browser.git`（推送 `git push origin main`）。
+- **不得泄露真实邮箱**：提交作者/提交者必须用 GitHub noreply `xingchen-Forever <76945134+xingchen-Forever@users.noreply.github.com>`；不要用真实邮箱提交或写进仓库文件；推送前检查 `git log --format='%ae'`（及 `%ce`）全为 noreply。
 - **每次修改都要提交 git**（2026-12-18 用户明确；不再有「小修可合并」）：完成一次修改 → 更新文档 → 跑 `start.bat smoke`（必要时 `smoke-restore`）→ `git add -A && git commit`。
 - **提交描述必须使用中文**，一句话概括 + 可选正文要点；中文提交信息写成 UTF-8 文件再 `git commit -F <文件>`（bash 命令行直接传中文易被 Windows 代码页弄乱）。
 - **每次修改都要记录文档**：
