@@ -54,11 +54,13 @@ function update(key, value) {
 }
 
 /** 由设置计算启动参数（纯函数，便于自检） */
-function commandLineFor(flags) {
+function commandLineFor(flags, platform = process.platform) {
   const args = [];
   const features = [];
   for (const [key, def] of Object.entries(FLAGS)) {
     if (!flags || !flags[key]) continue;
+    // CalculateNativeWinOcclusion 是 Windows 专有特性，其他平台忽略
+    if (key === 'nativeWinOcclusion' && platform !== 'win32') continue;
     if (def.arg) args.push(def.arg);
     if (def.feature) features.push(def.feature);
   }

@@ -24,7 +24,7 @@ body {
   overflow: hidden;
   background: #fff;
   color: var(--text);
-  font: 13px/1.45 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  font: 13px/1.45 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
   user-select: none;
   cursor: default;
 }

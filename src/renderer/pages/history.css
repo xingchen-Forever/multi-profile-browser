@@ -20,7 +20,7 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.6 "Microsoft YaHei UI", "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  font: 13px/1.6 "Microsoft YaHei UI", "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
 }
 
 .page {

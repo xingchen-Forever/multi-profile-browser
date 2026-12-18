@@ -99,7 +99,7 @@
           <span class="setting-section-title">后台节流</span>
           <span class="setting-section-meta">Chromium 启动开关 · 全局生效 · 重启后生效</span>
         </div>
-        <div class="setting-row">
+        <div class="setting-row" data-global-flag="rendererBackgrounding">
           <div class="setting-main">
             <div class="setting-label">禁止渲染进程后台降级</div>
             <div class="setting-hint">--disable-renderer-backgrounding：页面在后台时不给渲染进程降级</div>
@@ -112,7 +112,7 @@
             aria-label="禁止渲染进程后台降级"
           ></button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row" data-global-flag="backgroundTimerThrottling">
           <div class="setting-main">
             <div class="setting-label">禁止后台定时器节流</div>
             <div class="setting-hint">--disable-background-timer-throttling：后台页面的定时器不被拉长</div>
@@ -125,7 +125,7 @@
             aria-label="禁止后台定时器节流"
           ></button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row" data-global-flag="occludedWindowsBackgrounding">
           <div class="setting-main">
             <div class="setting-label">禁止遮挡窗口后台化</div>
             <div class="setting-hint">--disable-backgrounding-occluded-windows：窗口被遮挡或最小化时页面不进入后台</div>
@@ -138,7 +138,7 @@
             aria-label="禁止遮挡窗口后台化"
           ></button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row" data-global-flag="intensiveWakeUpThrottling">
           <div class="setting-main">
             <div class="setting-label">禁止强化唤醒节流</div>
             <div class="setting-hint">IntensiveWakeUpThrottling：后台越久，定时器不会被越拉越长</div>
@@ -151,7 +151,7 @@
             aria-label="禁止强化唤醒节流"
           ></button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row" data-global-flag="nativeWinOcclusion">
           <div class="setting-main">
             <div class="setting-label">禁止原生窗口遮挡检测</div>
             <div class="setting-hint">CalculateNativeWinOcclusion：被其他窗口盖住时不再判定为不可见</div>

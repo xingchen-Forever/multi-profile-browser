@@ -670,9 +670,16 @@ async function openProfileSettings(profileId) {
 function renderGlobalSettings() {
   if (!state || !state.globalSettings) return;
   const flags = state.globalSettings.flags || {};
+  const isWindows = state.platform === 'win32';
   for (const key of GLOBAL_FLAGS) {
     const el = gfSwitches[key];
-    if (el) el.setAttribute('aria-checked', flags[key] ? 'true' : 'false');
+    if (!el) continue;
+    // 原生窗口遮挡检测只存在于 Windows：其他平台整行隐藏
+    if (key === 'nativeWinOcclusion') {
+      const row = el.closest('.setting-row');
+      if (row) row.hidden = !isWindows;
+    }
+    el.setAttribute('aria-checked', flags[key] ? 'true' : 'false');
   }
 }
 

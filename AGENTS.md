@@ -40,9 +40,12 @@ start.bat           启动器（ASCII / CRLF / 无 BOM）
 ## 命令
 
 ```bat
-start.bat               正常启动
+start.bat               正常启动（Windows）
 start.bat smoke         冒烟自检（独立 userData → smoke/userdata，不碰真实会话）
 start.bat smoke-restore 第二阶段：复用 smoke/userdata 重启，验证标签恢复（紧跟 smoke 跑，别清 smoke/）
+./start.sh              Linux（Debian）启动；缺 Electron 运行时自动 npm ci
+./start.sh smoke       Linux 冒烟（脚本自带 rm -rf smoke）
+./start.sh smoke-restore
 ```
 
 从 bash/git-bash 直接调 Electron 时必须清掉继承的环境变量，否则会退化成纯 Node 并报 `app.getPath` 未定义：
@@ -64,6 +67,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - `burst`、`normal`、`reset`、`create`、`rename`、`settings`、`hit`、`menu`、`relayout`
 - `menu.edgeOpaquePixels === 0`（投影没有被窗口裁切）
 - `tray`：托盘已创建、菜单项 3 个、`win.close()` 后隐藏未销毁、隐藏期间慢页面仍加载完成、单击托盘恢复显示
+- `globalSettings.cmdLinux`：Linux 平台过滤掉 Windows 专有的 `CalculateNativeWinOcclusion`
 - `globalSettings`（全局后台节流开关数=5、切换持久化、`commandLineFor` 结果）、`profileSettings`（`noThrottle` 被全局禁用置灰且点击无效；`keepVisible/keepFocus` 可切换并持久化），以及 `start.bat smoke-restore` 产出的 `smoke/restore.json`
 - `features`：`menuTemplates`（网页/地址栏右键项）、`historyRecorded/historyIsolated`、`sitePanel`（Cookie 计数与清除后为 0，`clearConfirm` 二次确认）、`permToggle`（位置信息开关 true→false、另一会话不受影响）、`funcMenu`（仅「历史」一项、无二级）、`historyReuse`（重复点历史不新开标签）、`historyDelete`（单条删除）、`historyPage`（mprofile 页面标题/条目/点条目导航）、`tabWidthCheck`（标签宽度随标题不同 + 可滚动）；`visibility.guardOff/guardOn`（前台守卫）
 
@@ -80,7 +84,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 5. **常量双写**：`constants.js` 的 `CHROME_HEIGHT/RAIL_WIDTH` 与 `shell.css` 的 `.chrome`/`.rail` 必须一致；菜单尺寸常量在 `context-menu.js` 与 `menu.css` 同步。
 6. **初始化会话顺序**：先 `destroyProfile` 再 `clearStorageData/clearCache/clearAuthCache`；反过来页面会把数据写回。
 7. **`resetProfile` 会清标签页**（用户确认符合语义），默认会话只可初始化不可删。
-8. `start.bat` 必须保持纯 ASCII、CRLF、无 BOM（cmd 按 OEM 代码页读文件，含中文或 BOM 必炸）。
+8. `start.bat` 必须保持纯 ASCII、CRLF、无 BOM（cmd 按 OEM 代码页读文件，含中文或 BOM 必炸）；`start.sh` 必须 LF 且保留可执行位（`.gitattributes` 已固定换行：文本 LF、`*.bat` CRLF、`*.sh` LF）。
 9. 主进程 `profiles.create/rename` 对空名与重名返回 `null`，渲染层也要拦（双重）。
 10. **冒烟重跑前先清理**：失败后 `smoke/userdata` 残留「测试会话」会让下次 `createProfile` 拿到 null 崩溃；必须 `taskkill //F //IM electron.exe` 再 `rm -rf smoke` 再跑。
 11. **冒烟里 minimize/hide 不会让 visibilityState 变 hidden**（关开关也一样），`getBackgroundThrottling()` 也不可靠；前台验证看 `window.__kf` 与 `hasFocus`。
@@ -99,6 +103,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - **站点面板清除**：按钮需点两次（3 秒内有效，`is-arming` + 文字「确认清除」）。
 - **菜单**：三项（重命名会话 / 设置 / 删除会话… 或 初始化会话…），无分割线，行高 26，圆角 6，投影 `0 3px 9px rgba(15,23,42,0.1)`，透明边距 20。
 - **功能按钮（地址栏右三道杠）**：`shell:function-menu` → 单级菜单，仅「历史」一项，点击打开 `mprofile://page/history.html`；**已存在该 URL 的标签时直接 `selectTab` 复用**。收藏功能已整体移除（bookmarks.js 已删）。
+- **Linux 适配**：Linux 用原生标题栏（`windowChrome = {}`）；`CalculateNativeWinOcclusion` 仅在 win32 生效并在设置面板隐藏；字体栈含 Noto CJK；托盘/透明弹层/Wayland 需 Debian 真机确认（开发文档 §17）；勿把 Windows 的 `node_modules` 带到 Linux（各自 `npm ci`）。
 - **托盘驻留**：关闭窗口 = 隐藏到托盘（`isQuitting` 为 false 时 `win.on('close')` 会 `preventDefault` + `hide`）；只有托盘「退出」或 `app.quit()` 才真正退出。`before-quit` 置 `isQuitting` 并 `saveState()`。隐藏窗口不销毁 `WebContentsView`，页面继续加载；是否节流由会话 `noThrottle/keepVisible/keepFocus` 与全局后台节流开关决定。
 - **站点面板**：点地址栏前缀图标 → `shell:site-panel` → `site-panel.js` 独立透明窗口；清除只影响该会话该 origin（`clearStorageData({origin})`）。站点权限 6 项可切换（`.mini-switch`）：`site:permission` 写 `permissions.js` 的 per-origin 覆盖值，`applyPolicy` 的 permission handler 按 origin 实时查 `permissions.allowed()`。默认允许：全屏 / 指针锁定 / 写剪贴板；默认拒绝：media / geolocation / notifications。
 - **网页/地址栏右键**：原生 Menu，模板在 `page-menu.js`（`buildPageMenuTemplate` / `buildEditMenuTemplate`），挂在 `tabs.js`（wc context-menu）与 `shell-window.js`（外壳 context-menu）。

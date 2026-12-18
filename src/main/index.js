@@ -447,11 +447,17 @@ async function runSmoke() {
     uiChecked: await shell.win.webContents.executeJavaScript(
       'document.getElementById("gf-backgroundTimerThrottling").getAttribute("aria-checked")',
     ),
+    platform: process.platform,
     cmd: globalSettings.commandLineFor({
       backgroundTimerThrottling: true,
       intensiveWakeUpThrottling: true,
       nativeWinOcclusion: true,
     }),
+    // Linux 上 Windows 专有的 CalculateNativeWinOcclusion 应被忽略
+    cmdLinux: globalSettings.commandLineFor(
+      { nativeWinOcclusion: true, backgroundTimerThrottling: true },
+      'linux',
+    ),
   };
   const settingsShot2 = await shell.win.webContents.capturePage();
   fs.writeFileSync(path.join(out, 'settings-global.png'), settingsShot2.toPNG());
