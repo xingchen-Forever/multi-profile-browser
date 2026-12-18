@@ -146,7 +146,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
   - 同步 `docs/开发文档.md` 对应章节与 §11 验证表，以及本文件相关规则/改动落点。
 - **尽量向前追溯补历史**：建仓前改动已按工作日志回填进 `docs/变更记录.md`，原始日志在 `docs/工作日志/`；发现遗漏继续补入并提交。
 - **偏好、历史、踩坑记忆都在仓库里**：偏好见 `docs/开发文档.md` §12，环境/工具/调试踩坑见 §16 与本文件「硬约束」；发现未入库的内容要补进去并提交。
-- **每次提交都要同步推送**（2026-12-19 用户明确）：`git commit` 后立即 `git push origin main`，不留未推送的本地提交；推送前检查邮箱，推送后用 `git status -sb`（无 `ahead`）或 `git ls-remote origin refs/heads/main` == `git rev-parse HEAD` 确认；推送失败要重试或告知。
+- **每次提交都要同步推送**（2026-12-19 用户明确）：`git commit` 后立即 `git push origin main`，不留未推送的本地提交；推送前检查邮箱，推送后用 `git status -sb`（无 `ahead`）或 `git ls-remote origin refs/heads/main` == `git rev-parse HEAD` 确认；推送失败要重试或告知。本机环境默认 `HTTPS_PROXY=127.0.0.1:58595` 对 GitHub 会 502，仓库已设 `http.proxy=http://127.0.0.1:2080`，推送失败先确认该配置存在并可用。
 - 不改写已提交历史：不 `--amend` 已推送提交，不 force push。
 
 ## 行为准则
