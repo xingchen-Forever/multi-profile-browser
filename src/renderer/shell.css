@@ -692,6 +692,11 @@ button {
   padding: 2px 0;
 }
 
+/* 行带 display:flex 会覆盖 UA 的 [hidden] 规则，必须显式声明 */
+.setting-row[hidden] {
+  display: none;
+}
+
 .setting-main {
   flex: 1;
   min-width: 0;

@@ -1,4 +1,4 @@
-const { app, ipcMain, protocol, shell: electronShell } = require('electron');
+const { app, ipcMain, Menu, protocol, shell: electronShell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -63,6 +63,8 @@ function bootstrap() {
   });
 
   app.whenReady().then(async () => {
+    // 去掉 Electron 默认应用菜单（File Edit View Window Help）；右键/自绘菜单都是独立模板，不受影响
+    Menu.setApplicationMenu(null);
     profiles.load();
     profiles.sweepPendingDelete();
 
@@ -254,8 +256,8 @@ async function runSmoke() {
   fs.mkdirSync(out, { recursive: true });
 
   // WebContentsView 的 capturePage 偶发 "Current display surface not available for capture"
-  // （新视图尚未呈现首帧 / 窗口刚切回），重试几次直到拿到非空图片
-  const capture = async (wc, tries = 12) => {
+  // （新视图未呈现首帧 / 窗口被其他窗口遮挡或未置顶），重试时把窗口提到前面并多等一会
+  const capture = async (wc, tries = 30) => {
     let lastError = null;
     for (let i = 0; i < tries; i += 1) {
       try {
@@ -264,8 +266,14 @@ async function runSmoke() {
         lastError = new Error('capturePage returned empty image');
       } catch (error) {
         lastError = error;
+        try {
+          shell.win.show();
+          shell.win.moveTop();
+        } catch {
+          /* 窗口已销毁 */
+        }
       }
-      await wait(150);
+      await wait(200);
     }
     throw lastError || new Error('capturePage failed');
   };
@@ -503,6 +511,12 @@ async function runSmoke() {
     cmdLinux: globalSettings.commandLineFor(
       { nativeWinOcclusion: true, backgroundTimerThrottling: true },
       'linux',
+    ),
+    // [hidden] 必须真隐藏：.setting-row 的 display:flex 会覆盖 UA 的 hidden 规则
+    hiddenRowProbe: await shell.win.webContents.executeJavaScript(
+      `(() => { const row = document.querySelector('#settings-layer .setting-row[data-global-flag="nativeWinOcclusion"]');` +
+        ' if (!row) return null; row.hidden = true; const hiddenDisplay = getComputedStyle(row).display;' +
+        ' row.hidden = false; return { hiddenDisplay, shownDisplay: getComputedStyle(row).display }; })()',
     ),
   };
   const settingsShot2 = await shell.win.webContents.capturePage();

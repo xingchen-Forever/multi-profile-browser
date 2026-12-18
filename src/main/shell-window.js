@@ -26,15 +26,12 @@ class ShellWindow {
   }
 
   async open() {
-    // 标题栏：Windows 用隐藏标题栏 + 系统绘制窗口按钮；Linux 保留原生标题栏
-    // （各桌面环境对 titleBarOverlay 支持不一，先保证窗口可移动/可关闭）
-    const windowChrome =
-      process.platform === 'linux'
-        ? {}
-        : {
-            titleBarStyle: 'hidden',
-            titleBarOverlay: { color: '#eceef2', symbolColor: '#3f4653', height: 44 },
-          };
+    // 统一隐藏系统标题栏，用 titleBarOverlay 叠加系统窗口按钮（Windows 与 Linux X11 均支持）。
+    // Linux 不再保留原生标题栏与默认菜单栏，外壳只有自绘 chrome。
+    const windowChrome = {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: { color: '#eceef2', symbolColor: '#3f4653', height: 44 },
+    };
 
     this.win = new BrowserWindow({
       width: 1280,
