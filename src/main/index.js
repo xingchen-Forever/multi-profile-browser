@@ -512,11 +512,19 @@ async function runSmoke() {
       { nativeWinOcclusion: true, backgroundTimerThrottling: true },
       'linux',
     ),
-    // [hidden] 必须真隐藏：.setting-row 的 display:flex 会覆盖 UA 的 hidden 规则
-    hiddenRowProbe: await shell.win.webContents.executeJavaScript(
-      `(() => { const row = document.querySelector('#settings-layer .setting-row[data-global-flag="nativeWinOcclusion"]');` +
-        ' if (!row) return null; row.hidden = true; const hiddenDisplay = getComputedStyle(row).display;' +
-        ' row.hidden = false; return { hiddenDisplay, shownDisplay: getComputedStyle(row).display }; })()',
+    // Windows 专有项在 Linux 下不隐藏：置灰 + 不可点 + 行下说明；切 state.platform 模拟 Linux 验证
+    blockedRowProbe: await shell.win.webContents.executeJavaScript(
+      `(() => { const el = document.getElementById('gf-nativeWinOcclusion');` +
+        ' const row = el.closest(".setting-row"); const note = document.getElementById("block-gf-nativeWinOcclusion");' +
+        ' const orig = state.platform; state.platform = "linux"; renderGlobalSettings();' +
+        ' const linux = { blocked: el.classList.contains("is-blocked"), aria: el.getAttribute("aria-disabled"),' +
+        ' rowBlocked: row.classList.contains("is-blocked"), rowHidden: row.hidden,' +
+        ' display: getComputedStyle(row).display, noteHidden: note.hidden, note: note.textContent };' +
+        ' el.click(); linux.flagAfterClick = !!(state.globalSettings.flags && state.globalSettings.flags.nativeWinOcclusion);' +
+        ' state.platform = orig; renderGlobalSettings();' +
+        ' const win = { blocked: el.classList.contains("is-blocked"), aria: el.getAttribute("aria-disabled"),' +
+        ' rowHidden: row.hidden, display: getComputedStyle(row).display, noteHidden: note.hidden };' +
+        ' return { linux, win }; })()',
     ),
   };
   const settingsShot2 = await shell.win.webContents.capturePage();

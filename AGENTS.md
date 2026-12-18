@@ -68,7 +68,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - `menu.edgeOpaquePixels === 0`（投影没有被窗口裁切）
 - `tray`：托盘已创建、菜单项 3 个、`win.close()` 后隐藏未销毁、隐藏期间慢页面仍加载完成、单击托盘恢复显示
 - `globalSettings.cmdLinux`：Linux 平台过滤掉 Windows 专有的 `CalculateNativeWinOcclusion`
-- `globalSettings`（全局后台节流开关数=5、切换持久化、`commandLineFor` 结果）、`profileSettings`（`noThrottle` 被全局禁用置灰且点击无效；`keepVisible/keepFocus` 可切换并持久化），以及 `start.bat smoke-restore` 产出的 `smoke/restore.json`
+- `globalSettings`（全局后台节流开关数=5、切换持久化、`commandLineFor` 结果、`blockedRowProbe`：模拟 linux 时 `nativeWinOcclusion` 置灰+说明+点击无效）、`profileSettings`（`noThrottle` 被全局禁用置灰且点击无效；`keepVisible/keepFocus` 可切换并持久化），以及 `start.bat smoke-restore` 产出的 `smoke/restore.json`
 - `features`：`menuTemplates`（网页/地址栏右键项）、`historyRecorded/historyIsolated`、`sitePanel`（Cookie 计数与清除后为 0，`clearConfirm` 二次确认）、`permToggle`（位置信息开关 true→false、另一会话不受影响）、`funcMenu`（仅「历史」一项、无二级）、`historyReuse`（重复点历史不新开标签）、`historyDelete`（单条删除）、`historyPage`（mprofile 页面标题/条目/点条目导航）、`tabWidthCheck`（标签宽度随标题不同 + 可滚动）；`visibility.guardOff/guardOn`（前台守卫）
 
 截图在 `smoke/*.png`，可用来看渲染结果。**不要只描述「应该可以」，要报数字。**
@@ -94,7 +94,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 15. **冒烟对异步操作要轮询，不要固定 wait**：遮罩快照/内容恢复已改为轮询等待（打开最多 3 秒、关闭最多 2 秒）；新增异步断言照此写，避免机器卡顿时偶发误报。
 16. **会销毁窗口/触发导航的 `executeJavaScript` 点击不要 await**（菜单项点击、站点面板关闭、历史条目点击）：Promise 可能永不 settle，整轮冒烟挂到超时；用冒烟里的 `fire(wc, code)` 发后即忘 + 等待校验。`runSmoke()` 外层已有 `.catch` 兜底 `app.exit(1)`。
 17. **`capturePage()` 偶发 `Current display surface not available for capture`**（新视图首帧未就绪/窗口被遮挡）：截图用冒烟里的 `capture(wc)` 重试封装（30×200ms，异常时 `win.show()+moveTop()`），不要直接 `await wc.capturePage()`。
-18. **`hidden` 属性会被作者 CSS 的 `display` 覆盖**：`.setting-row { display:flex }` 使 `row.hidden = true` 无效；隐藏此类行必须配 `.setting-row[hidden]{display:none}`（冒烟 `hiddenRowProbe` 已断言）。
+18. **`hidden` 属性会被作者 CSS 的 `display` 覆盖**：`.setting-row { display:flex }` 使 `row.hidden = true` 无效；隐藏此类行必须配 `.setting-row[hidden]{display:none}`。平台不支持的功能项不要隐藏，统一「置灰（`.is-blocked` + `aria-disabled`，点击 return）+ 行下 `.setting-blocked` 小字说明原因」；冒烟 `globalSettings.blockedRowProbe` 用 `state.platform='linux'` 验证（`#block-gf-nativeWinOcclusion`）。
 19. **Linux 隐藏标题栏与菜单**：统一 `titleBarStyle:'hidden'` + `titleBarOverlay`，`Menu.setApplicationMenu(null)`；否则 X11 下多出原生标题栏 + File/Edit/View/Window/Help 菜单栏。
 
 ## 交互规则速查
@@ -108,7 +108,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - **站点面板清除**：按钮需点两次（3 秒内有效，`is-arming` + 文字「确认清除」）。
 - **菜单**：三项（重命名会话 / 设置 / 删除会话… 或 初始化会话…），无分割线，行高 26，圆角 6，投影 `0 3px 9px rgba(15,23,42,0.1)`，透明边距 20。
 - **功能按钮（地址栏右三道杠）**：`shell:function-menu` → 单级菜单，仅「历史」一项，点击打开 `mprofile://page/history.html`；**已存在该 URL 的标签时直接 `selectTab` 复用**。收藏功能已整体移除（bookmarks.js 已删）。
-- **Linux 适配**：Windows 与 Linux（X11 已实测）统一 `titleBarStyle:'hidden'` + `titleBarOverlay`，并在 `app.whenReady` 调 `Menu.setApplicationMenu(null)` 去掉默认菜单栏；`CalculateNativeWinOcclusion` 仅在 win32 生效并在设置面板隐藏（`row.hidden = true` 必须配 `.setting-row[hidden]{display:none}`，否则被 `display:flex` 覆盖）；字体栈含 Noto CJK；托盘/透明弹层/Wayland 需 Debian 真机确认（开发文档 §17）；勿把 Windows 的 `node_modules` 带到 Linux（各自 `npm ci`）。
+- **Linux 适配**：Windows 与 Linux（X11 已实测）统一 `titleBarStyle:'hidden'` + `titleBarOverlay`，并在 `app.whenReady` 调 `Menu.setApplicationMenu(null)` 去掉默认菜单栏；`CalculateNativeWinOcclusion` 仅在 win32 生效，全局设置里 Linux 下该行置灰不可点并在行下小字说明原因（不隐藏）；字体栈含 Noto CJK；托盘/透明弹层/Wayland 需 Debian 真机确认（开发文档 §17）；勿把 Windows 的 `node_modules` 带到 Linux（各自 `npm ci`）。
 - **托盘驻留**：关闭窗口 = 隐藏到托盘（`isQuitting` 为 false 时 `win.on('close')` 会 `preventDefault` + `hide`）；只有托盘「退出」或 `app.quit()` 才真正退出。`before-quit` 置 `isQuitting` 并 `saveState()`。隐藏窗口不销毁 `WebContentsView`，页面继续加载；是否节流由会话 `noThrottle/keepVisible/keepFocus` 与全局后台节流开关决定。
 - **站点面板**：点地址栏前缀图标 → `shell:site-panel` → `site-panel.js` 独立透明窗口；清除只影响该会话该 origin（`clearStorageData({origin})`）。站点权限 6 项可切换（`.mini-switch`）：`site:permission` 写 `permissions.js` 的 per-origin 覆盖值，`applyPolicy` 的 permission handler 按 origin 实时查 `permissions.allowed()`。默认允许：全屏 / 指针锁定 / 写剪贴板；默认拒绝：media / geolocation / notifications。
 - **网页/地址栏右键**：原生 Menu，模板在 `page-menu.js`（`buildPageMenuTemplate` / `buildEditMenuTemplate`），挂在 `tabs.js`（wc context-menu）与 `shell-window.js`（外壳 context-menu）。

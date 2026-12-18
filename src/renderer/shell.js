@@ -667,6 +667,12 @@ async function openProfileSettings(profileId) {
   api.setContentVisible(false);
 }
 
+// 平台不支持的全局开关：不隐藏，置灰并在该行下方小字说明原因
+const GLOBAL_BLOCK_NOTES = {
+  nativeWinOcclusion:
+    '仅 Windows 支持：Linux 下没有原生窗口遮挡检测这一机制，此开关在 Linux 下不生效。',
+};
+
 function renderGlobalSettings() {
   if (!state || !state.globalSettings) return;
   const flags = state.globalSettings.flags || {};
@@ -674,12 +680,25 @@ function renderGlobalSettings() {
   for (const key of GLOBAL_FLAGS) {
     const el = gfSwitches[key];
     if (!el) continue;
-    // 原生窗口遮挡检测只存在于 Windows：其他平台整行隐藏
-    if (key === 'nativeWinOcclusion') {
-      const row = el.closest('.setting-row');
-      if (row) row.hidden = !isWindows;
-    }
     el.setAttribute('aria-checked', flags[key] ? 'true' : 'false');
+
+    const blocked = key === 'nativeWinOcclusion' && !isWindows;
+    const row = el.closest('.setting-row');
+    const note = document.getElementById(`block-gf-${key}`);
+    if (blocked) {
+      el.classList.add('is-blocked');
+      el.setAttribute('aria-disabled', 'true');
+      if (row) row.classList.add('is-blocked');
+      if (note) {
+        note.hidden = false;
+        note.textContent = GLOBAL_BLOCK_NOTES[key] || '';
+      }
+    } else {
+      el.classList.remove('is-blocked');
+      el.removeAttribute('aria-disabled');
+      if (row) row.classList.remove('is-blocked');
+      if (note) note.hidden = true;
+    }
   }
 }
 
@@ -753,6 +772,7 @@ for (const key of GLOBAL_FLAGS) {
   const el = gfSwitches[key];
   if (!el) continue;
   el.addEventListener('click', () => {
+    if (el.classList.contains('is-blocked')) return;
     if (!state || !state.globalSettings) return;
     const next = !state.globalSettings.flags[key];
     el.setAttribute('aria-checked', next ? 'true' : 'false');
