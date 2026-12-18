@@ -91,6 +91,8 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 12. **HTML id 与 JS 查询名必须两端一致**：曾出现 `pf-noThrottle` vs `pf-no-throttle`，`executeJavaScript` 抛 `Script failed to execute` 并挂到超时。
 13. **写中文到命令行/脚本**：bash 里 `node -e "中文"` 会被代码页弄乱，用 UTF-8 文件 + `node <文件>`；git 中文提交用 `git commit -F <utf8 文件>`。
 14. **工具层偶发重试**：看到 `Cannot find module <刚删的临时脚本>` 先检查文件是否已生效（改动可能已在第一次执行时落盘），不要盲目重复打补丁。
+15. **冒烟对异步操作要轮询，不要固定 wait**：遮罩快照/内容恢复已改为轮询等待（打开最多 3 秒、关闭最多 2 秒）；新增异步断言照此写，避免机器卡顿时偶发误报。
+16. **会销毁窗口/触发导航的 `executeJavaScript` 点击不要 await**（菜单项点击、站点面板关闭、历史条目点击）：Promise 可能永不 settle，整轮冒烟挂到超时；用冒烟里的 `fire(wc, code)` 发后即忘 + 等待校验。`runSmoke()` 外层已有 `.catch` 兜底 `app.exit(1)`。
 
 ## 交互规则速查
 

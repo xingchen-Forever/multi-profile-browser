@@ -91,7 +91,12 @@ function bootstrap() {
       },
     });
 
-    if (SMOKE) runSmoke();
+    if (SMOKE) {
+      runSmoke().catch((error) => {
+        console.error('[smoke] failed:', error);
+        app.exit(1);
+      });
+    }
     else if (RESTORE_SMOKE) runRestoreSmoke();
   });
 }
@@ -236,6 +241,15 @@ function installShortcuts() {
 
 async function runSmoke() {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // 触发「销毁窗口 / 页面跳转」的点击不要 await：窗口被销毁或页面跳走后，
+  // executeJavaScript 的 Promise 可能永不 settle，导致冒烟整体卡死到超时
+  const fire = (wc, code) => {
+    try {
+      wc.executeJavaScript(code).catch(() => {});
+    } catch {
+      /* webContents 已销毁 */
+    }
+  };
   const out = path.join(PROJECT_ROOT, 'smoke');
   fs.mkdirSync(out, { recursive: true });
 
@@ -290,14 +304,23 @@ async function runSmoke() {
   const read = () => shell.win.webContents.executeJavaScript(readModal);
   const fill = (value) => shell.win.webContents.executeJavaScript(fillExpr(value));
 
-  const modalEmpty = await read();
-  const contentHidden = shell.tabs.attached.size === 0;
-  // 浮层打开时，内容区应铺着当前页面截图（而不是白底）
-  const snapshotDuring = await shell.win.webContents.executeJavaScript(
+  const snapshotExpr =
     '(() => { const s = document.getElementById("stage");' +
-      ' return { has: s.classList.contains("has-snapshot"),' +
-      ' image: (s.style.backgroundImage || "").includes("data:image/png") }; })()',
-  );
+    ' return { has: s.classList.contains("has-snapshot"),' +
+    ' image: (s.style.backgroundImage || "").includes("data:image/png") }; })()';
+
+  // 快照是异步截图：轮询等 .has-snapshot 出现且内容视图已摘掉（最多 3 秒），
+  // 不依赖固定 wait，避免机器卡顿时偶发 has:false 误报
+  let snapshotDuring = { has: false, image: false };
+  let contentHidden = false;
+  for (let i = 0; i < 30; i += 1) {
+    snapshotDuring = await shell.win.webContents.executeJavaScript(snapshotExpr);
+    contentHidden = shell.tabs.attached.size === 0;
+    if (snapshotDuring.has && snapshotDuring.image && contentHidden) break;
+    await wait(100);
+  }
+
+  const modalEmpty = await read();
 
   // 输对名称 -> 冷静期此刻开始，按钮仍不可用
   await fill(second.name);
@@ -319,11 +342,17 @@ async function runSmoke() {
   const modalRestart = await read();
 
   await shell.win.webContents.executeJavaScript('document.getElementById("modal-cancel").click()');
-  await wait(300);
-  const contentRestored = shell.tabs.attached.size > 0;
-  const snapshotCleared = await shell.win.webContents.executeJavaScript(
-    '!document.getElementById("stage").classList.contains("has-snapshot")',
-  );
+  // 关闭同样是异步 IPC：轮询等内容视图挂回、快照清掉（最多 2 秒）
+  let contentRestored = false;
+  let snapshotCleared = false;
+  for (let i = 0; i < 20; i += 1) {
+    if (!contentRestored) contentRestored = shell.tabs.attached.size > 0;
+    snapshotCleared = await shell.win.webContents.executeJavaScript(
+      '!document.getElementById("stage").classList.contains("has-snapshot")',
+    );
+    if (contentRestored && snapshotCleared) break;
+    await wait(100);
+  }
 
   // 前台伪装（keepVisible / keepFocus）：默认关闭不注入守卫
   shell.updateProfileSettings(builtinId, { noThrottle: true, keepVisible: true, keepFocus: true });
@@ -563,7 +592,7 @@ async function runSmoke() {
       ' seps: document.querySelectorAll(".sep").length,' +
       ' h: Math.round(document.getElementById("menu").getBoundingClientRect().height) }))()',
   );
-  await menuWin.webContents.executeJavaScript('document.querySelector(".item").click()');
+  fire(menuWin.webContents, 'document.querySelector(".item").click()');
   await wait(250);
   const menuClosed = getOpenMenu() === null;
 
@@ -686,7 +715,7 @@ async function runSmoke() {
     siteState.clearedText = await sitePanel.win.webContents.executeJavaScript(
       'document.getElementById("cookie-sub").textContent',
     );
-    await sitePanel.win.webContents.executeJavaScript('window.menuAPI.closePanel()');
+    fire(sitePanel.win.webContents, 'window.menuAPI.closePanel()');
     await wait(200);
   }
 
@@ -704,7 +733,7 @@ async function runSmoke() {
         ' arrows: document.querySelectorAll("#menu .item .arrow").length,' +
         ' subHidden: document.getElementById("submenu").hidden }))()',
     );
-    await funcMenu.win.webContents.executeJavaScript('document.querySelector("#menu .item").click()');
+    fire(funcMenu.win.webContents, 'document.querySelector("#menu .item").click()');
     await wait(1200);
   }
   const funcMenuClosed = getOpenMenu() === null;
@@ -715,7 +744,7 @@ async function runSmoke() {
   await wait(500);
   const funcMenu2 = getOpenMenu();
   if (funcMenu2) {
-    await funcMenu2.win.webContents.executeJavaScript('document.querySelector("#menu .item").click()');
+    fire(funcMenu2.win.webContents, 'document.querySelector("#menu .item").click()');
     await wait(500);
   }
   const historyReuse = {
@@ -734,8 +763,8 @@ async function runSmoke() {
         ' entries: document.querySelectorAll(".entry").length,' +
         ' first: (document.querySelector(".entry .title") || {}).textContent || "" }))()',
     );
-    // 点第一条记录应导航回测试页
-    await historyWc.executeJavaScript('document.querySelector(".entry").click()');
+    // 点第一条记录应导航回测试页（会触发页面跳转，不能 await）
+    fire(historyWc, 'document.querySelector(".entry").click()');
     await wait(1000);
     const afterNavWc = shell.activeWc();
     historyPage.navUrl = afterNavWc ? afterNavWc.getURL() : '';
