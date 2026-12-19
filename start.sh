@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 多会话浏览器启动器（Linux / Debian）。
-# 用法: ./start.sh [--native-titlebar] [smoke|smoke-restore]
+# 用法: ./start.sh [--native-titlebar] [Chromium/Electron 开关...] [smoke|smoke-restore]
 #   默认窗口模式 = 隐藏系统标题栏 + titleBarOverlay；
-#   --native-titlebar = 上一版行为（系统原生标题栏 + 默认应用菜单），用于卡顿对比。
+#   --native-titlebar = 上一版行为（系统原生标题栏 + 默认应用菜单），用于卡顿对比；
+#   其它 -- 开头的开关原样透传给 Electron，例如 --disable-gpu、--enable-logging。
 # 与 start.bat 对应：清理 ELECTRON_RUN_AS_NODE、缺少依赖时安装、支持 smoke / smoke-restore。
 set -u
 
@@ -28,6 +29,7 @@ EXTRA=()
 for arg in "$@"; do
   case "$arg" in
     --native-titlebar) EXTRA+=(--native-titlebar) ;;
+    --*) EXTRA+=("$arg") ;; # 其余 Chromium/Electron 开关原样透传，如 --disable-gpu、--enable-logging
     smoke|smoke-restore) MODE="$arg" ;;
     *) echo "[warn] ignoring unknown argument: $arg" ;;
   esac

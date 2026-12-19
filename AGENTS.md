@@ -47,6 +47,7 @@ start.bat smoke-restore 第二阶段：复用 smoke/userdata 重启，验证标�
 ./start.sh smoke       Linux 冒烟（脚本自带 rm -rf smoke）
 ./start.sh smoke-restore
 ./start-native-titlebar.sh  上一版窗口模式（系统原生标题栏 + 默认菜单）启动，等价 ./start.sh --native-titlebar，用于卡顿对比
+./start.sh --disable-gpu    强制软件合成（无 GPU 服务器对照排查）；未知的 -- 开关都会透传给 Electron
 ```
 
 从 bash/git-bash 直接调 Electron 时必须清掉继承的环境变量，否则会退化成纯 Node 并报 `app.getPath` 未定义：
