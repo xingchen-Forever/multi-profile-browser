@@ -26,6 +26,7 @@ const history = require('./history');
 const { openSitePanel, getOpenSitePanel } = require('./site-panel');
 const globalSettings = require('./global-settings');
 const { createTray, getTray, getMenuLabels } = require('./tray');
+const { isNativeTitlebarMode } = require('./window-mode');
 
 // 全局「后台节流」Chromium 启动开关必须在 app ready 之前生效
 globalSettings.applyCommandLine();
@@ -63,8 +64,9 @@ function bootstrap() {
   });
 
   app.whenReady().then(async () => {
-    // 去掉 Electron 默认应用菜单（File Edit View Window Help）；右键/自绘菜单都是独立模板，不受影响
-    Menu.setApplicationMenu(null);
+    // 去掉 Electron 默认应用菜单（File Edit View Window Help）；右键/自绘菜单都是独立模板，不受影响。
+    // native 兼容模式仍保留默认菜单，与上一版行为一致，便于卡顿对比。
+    if (!isNativeTitlebarMode()) Menu.setApplicationMenu(null);
     profiles.load();
     profiles.sweepPendingDelete();
 
@@ -936,6 +938,7 @@ async function runSmoke() {
     JSON.stringify(
       {
         snapshot: shell.snapshot(),
+        windowMode: isNativeTitlebarMode() ? 'native' : 'overlay',
         storage: Object.fromEntries(shell.profiles.all().map((p) => [p.id, profiles.storagePathFor(p.id)])),
         secondProfileId: second.id,
         names: shell.profiles.all().map((p) => ({ name: p.name, builtin: !!p.builtin })),

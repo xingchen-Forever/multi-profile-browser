@@ -46,6 +46,7 @@ start.bat smoke-restore 第二阶段：复用 smoke/userdata 重启，验证标�
 ./start.sh              Linux（Debian）启动；缺 Electron 运行时自动 npm ci
 ./start.sh smoke       Linux 冒烟（脚本自带 rm -rf smoke）
 ./start.sh smoke-restore
+./start-native-titlebar.sh  上一版窗口模式（系统原生标题栏 + 默认菜单）启动，等价 ./start.sh --native-titlebar，用于卡顿对比
 ```
 
 从 bash/git-bash 直接调 Electron 时必须清掉继承的环境变量，否则会退化成纯 Node 并报 `app.getPath` 未定义：
@@ -95,7 +96,8 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 16. **会销毁窗口/触发导航的 `executeJavaScript` 点击不要 await**（菜单项点击、站点面板关闭、历史条目点击）：Promise 可能永不 settle，整轮冒烟挂到超时；用冒烟里的 `fire(wc, code)` 发后即忘 + 等待校验。`runSmoke()` 外层已有 `.catch` 兜底 `app.exit(1)`。
 17. **`capturePage()` 偶发 `Current display surface not available for capture`**（新视图首帧未就绪/窗口被遮挡）：截图用冒烟里的 `capture(wc)` 重试封装（30×200ms，异常时 `win.show()+moveTop()`），不要直接 `await wc.capturePage()`。
 18. **`hidden` 属性会被作者 CSS 的 `display` 覆盖**：`.setting-row { display:flex }` 使 `row.hidden = true` 无效；隐藏此类行必须配 `.setting-row[hidden]{display:none}`。平台不支持的功能项不要隐藏，统一「置灰（`.is-blocked` + `aria-disabled`，点击 return）+ 行下 `.setting-blocked` 小字说明原因」；冒烟 `globalSettings.blockedRowProbe` 用 `state.platform='linux'` 验证（`#block-gf-nativeWinOcclusion`）。
-19. **Linux 隐藏标题栏与菜单**：统一 `titleBarStyle:'hidden'` + `titleBarOverlay`，`Menu.setApplicationMenu(null)`；否则 X11 下多出原生标题栏 + File/Edit/View/Window/Help 菜单栏。
+19. **Linux 隐藏标题栏与菜单**：默认统一 `titleBarStyle:'hidden'` + `titleBarOverlay`，`Menu.setApplicationMenu(null)`；否则 X11 下多出原生标题栏 + File/Edit/View/Window/Help 菜单栏。对比用 `--native-titlebar`（`start-native-titlebar.sh`）恢复上一版原生标题栏+默认菜单，状态记 `windowMode`。
+20. **不用环境变量切换功能**：参数一律走命令行（如 `--native-titlebar`、`--smoke`），由 `window-mode.js` / `process.argv` 读取；不要 export 环境变量或写系统环境，避免污染系统。
 
 ## 交互规则速查
 
@@ -108,7 +110,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - **站点面板清除**：按钮需点两次（3 秒内有效，`is-arming` + 文字「确认清除」）。
 - **菜单**：三项（重命名会话 / 设置 / 删除会话… 或 初始化会话…），无分割线，行高 26，圆角 6，投影 `0 3px 9px rgba(15,23,42,0.1)`，透明边距 20。
 - **功能按钮（地址栏右三道杠）**：`shell:function-menu` → 单级菜单，仅「历史」一项，点击打开 `mprofile://page/history.html`；**已存在该 URL 的标签时直接 `selectTab` 复用**。收藏功能已整体移除（bookmarks.js 已删）。
-- **Linux 适配**：Windows 与 Linux（X11 已实测）统一 `titleBarStyle:'hidden'` + `titleBarOverlay`，并在 `app.whenReady` 调 `Menu.setApplicationMenu(null)` 去掉默认菜单栏；`CalculateNativeWinOcclusion` 仅在 win32 生效，全局设置里 Linux 下该行置灰不可点并在行下小字说明原因（不隐藏）；字体栈含 Noto CJK；托盘/透明弹层/Wayland 需 Debian 真机确认（开发文档 §17）；勿把 Windows 的 `node_modules` 带到 Linux（各自 `npm ci`）。
+- **Linux 适配**：Windows 与 Linux（X11 已实测）默认统一 `titleBarStyle:'hidden'` + `titleBarOverlay`，并在 `app.whenReady` 调 `Menu.setApplicationMenu(null)` 去掉默认菜单栏；`--native-titlebar`（`start-native-titlebar.sh`）恢复上一版系统原生标题栏+默认菜单用于卡顿对比（不用环境变量）；`CalculateNativeWinOcclusion` 仅在 win32 生效，全局设置里 Linux 下该行置灰不可点并在行下小字说明原因（不隐藏）；字体栈含 Noto CJK；托盘/透明弹层/Wayland 需 Debian 真机确认（开发文档 §17）；勿把 Windows 的 `node_modules` 带到 Linux（各自 `npm ci`）。
 - **托盘驻留**：关闭窗口 = 隐藏到托盘（`isQuitting` 为 false 时 `win.on('close')` 会 `preventDefault` + `hide`）；只有托盘「退出」或 `app.quit()` 才真正退出。`before-quit` 置 `isQuitting` 并 `saveState()`。隐藏窗口不销毁 `WebContentsView`，页面继续加载；是否节流由会话 `noThrottle/keepVisible/keepFocus` 与全局后台节流开关决定。
 - **站点面板**：点地址栏前缀图标 → `shell:site-panel` → `site-panel.js` 独立透明窗口；清除只影响该会话该 origin（`clearStorageData({origin})`）。站点权限 6 项可切换（`.mini-switch`）：`site:permission` 写 `permissions.js` 的 per-origin 覆盖值，`applyPolicy` 的 permission handler 按 origin 实时查 `permissions.allowed()`。默认允许：全屏 / 指针锁定 / 写剪贴板；默认拒绝：media / geolocation / notifications。
 - **网页/地址栏右键**：原生 Menu，模板在 `page-menu.js`（`buildPageMenuTemplate` / `buildEditMenuTemplate`），挂在 `tabs.js`（wc context-menu）与 `shell-window.js`（外壳 context-menu）。

@@ -10,6 +10,7 @@ const history = require('./history');
 const permissions = require('./permissions');
 const foregroundGuard = require('./foreground-guard');
 const globalSettings = require('./global-settings');
+const { isNativeTitlebarMode } = require('./window-mode');
 
 /**
  * 外壳窗口：一个 BrowserWindow 承载自绘 chrome，
@@ -26,12 +27,14 @@ class ShellWindow {
   }
 
   async open() {
-    // 统一隐藏系统标题栏，用 titleBarOverlay 叠加系统窗口按钮（Windows 与 Linux X11 均支持）。
-    // Linux 不再保留原生标题栏与默认菜单栏，外壳只有自绘 chrome。
-    const windowChrome = {
-      titleBarStyle: 'hidden',
-      titleBarOverlay: { color: '#eceef2', symbolColor: '#3f4653', height: 44 },
-    };
+    // 标题栏双模式：默认 hidden + titleBarOverlay（Windows 与 Linux X11 同一套）；
+    // 启动参数 --native-titlebar 时恢复上一版行为：系统原生标题栏（用于卡顿对比，不用环境变量）
+    const windowChrome = isNativeTitlebarMode()
+      ? {}
+      : {
+          titleBarStyle: 'hidden',
+          titleBarOverlay: { color: '#eceef2', symbolColor: '#3f4653', height: 44 },
+        };
 
     this.win = new BrowserWindow({
       width: 1280,
