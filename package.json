@@ -7,9 +7,11 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
-    "smoke": "electron . --smoke"
+    "smoke": "electron . --smoke",
+    "package:linux": "node scripts/pack-linux.js"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^33.0.0"
   }
 }

@@ -25,6 +25,7 @@ src/main/
   site-panel.js     站点信息面板（透明窗口 + site:* IPC）
   tray.js           系统托盘（关闭窗口隐藏到托盘；显示/隐藏/退出菜单）
   assets/tray.png   托盘图标（64×64）
+  assets/icon.png   Linux 应用图标（256×256，打包/任务栏用）
 src/preload/
   shell.js          contextBridge 白名单（window.shellAPI）
   menu.js           contextBridge（window.menuAPI）
@@ -35,6 +36,7 @@ src/renderer/
   pages/history.html history.css history.js      历史独立页面（经 mprofile:// 提供）
   foreground-guard.js                            页面主世界可见性守卫（由主进程 executeJavaScript 注入）
 start.bat           启动器（ASCII / CRLF / 无 BOM）
+scripts/pack-linux.js  打包 Linux x64 目录（npm run package:linux）
 ```
 
 ## 命令
@@ -48,6 +50,8 @@ start.bat smoke-restore 第二阶段：复用 smoke/userdata 重启，验证标�
 ./start.sh smoke-restore
 ./start-native-titlebar.sh  上一版窗口模式（系统原生标题栏 + 默认菜单）启动，等价 ./start.sh --native-titlebar，用于卡顿对比
 ./start.sh --disable-gpu    强制软件合成（无 GPU 服务器对照排查）；未知的 -- 开关都会透传给 Electron
+npm run package:linux       打包 Linux x64 可执行目录到 dist/multi-profile-browser-linux-x64/（@electron/packager）
+node scripts/pack-linux.js --zip-dir <目录>  离线打包：使用本地 electron-v33.4.11-linux-x64.zip
 ```
 
 从 bash/git-bash 直接调 Electron 时必须清掉继承的环境变量，否则会退化成纯 Node 并报 `app.getPath` 未定义：
@@ -139,6 +143,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 | 改历史页面 | `src/renderer/pages/history.{html,css,js}`；数据接口在 `internal-pages.js`（`GET /history`、`POST /history/clear`） |
 | 改历史字段 | `history.js`；文件在 `paths.js` 的 `historyFile`；历史页经 `mprofile://api/history` 读取 |
 | 改托盘菜单 | `tray.js` 的菜单模板与 `getMenuLabels()`；图标 `src/main/assets/tray.png`；关闭行为在 `index.js` 的 `close` 拦截与 `isQuitting` |
+| 改打包/发布 | `scripts/pack-linux.js`（`npm run package:linux`）；只打 `package.json` + `src/`；产物 `dist/multi-profile-browser-linux-x64/` 不入库；说明见开发文档 §18 |
 
 ## 版本控制与文档纪律
 
@@ -160,4 +165,4 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 - 需要偏离平台默认方案（例如自绘控件）时：说明为什么原生做不到、代价是什么，等确认或给出回退成本。
 - 回复用中文，先给结论与实测数据表，再解释原因；不要堆未验证的「应该」。
 - **性能对比用同一页面同一条件**：空白页流畅不代表重型页（如 Bing 主页）也流畅；无 GPU 服务器上页面重绘/合成开销常是主因，别先归咎标题栏或窗口模式（2026-12-19 复测结论）。
-- 不引入新依赖；不动 `smoke/userdata` 以外的真实 AppData 数据；测试产物只落在 `smoke/`。
+- 不引入新依赖（运行时不引依赖；`@electron/packager` 仅 devDependency、只用于打包）；不动 `smoke/userdata` 以外的真实 AppData 数据；测试产物只落在 `smoke/`；`dist/` 为构建产物不入库。
