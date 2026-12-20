@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>示例站点 · 多会话浏览器预览</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font:15px/1.65 "Microsoft YaHei UI","Segoe UI",sans-serif;color:#1f2937;background:#f6f8fb}
+header{display:flex;align-items:center;gap:26px;padding:14px 40px;background:#fff;border-bottom:1px solid #e5eaf2}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:#172033}
+.logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#2f6df6,#7c5cff)}
+nav{display:flex;gap:22px;color:#5b6478;font-size:14px} nav span.on{color:#2459e6;font-weight:600}
+.search{margin-left:auto;width:240px;padding:8px 14px;border:1px solid #dbe2ee;border-radius:999px;background:#f7f9fd;color:#8a94a8;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:30px 36px 60px}
+.hero{border-radius:18px;padding:34px 38px;color:#fff;background:linear-gradient(120deg,#1f4fd8 0%,#4f46e5 55%,#8b5cf6 100%);box-shadow:0 14px 30px rgba(54,72,160,.22)}
+.hero h1{margin:0 0 8px;font-size:28px;letter-spacing:.5px} .hero p{margin:0;opacity:.92;font-size:15px}
+.tags{display:flex;gap:10px;margin-top:18px} .tag{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:24px}
+.card{background:#fff;border:1px solid #e6ebf4;border-radius:14px;padding:18px 20px;box-shadow:0 4px 14px rgba(23,32,51,.05)}
+.card h3{margin:0 0 6px;font-size:16px;color:#1e2a44} .card p{margin:0;color:#5b6478;font-size:13.5px}
+.chip{display:inline-block;margin-bottom:10px;padding:2px 10px;border-radius:6px;font-size:12px;background:#eef4ff;color:#2b5fe0;font-weight:600}
+.section{margin-top:30px} .section h2{font-size:19px;margin:0 0 12px;color:#1b2540}
+.list{display:grid;gap:12px} .row{display:flex;gap:14px;align-items:flex-start;padding:14px 18px;background:#fff;border:1px solid #e6ebf4;border-radius:12px}
+.dot{width:34px;height:34px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
+.d1{background:#2f6df6}.d2{background:#10b981}.d3{background:#f59e0b}
+.row b{display:block;font-size:14px;color:#1e2a44} .row small{color:#6b7488;font-size:13px}
+footer{margin-top:36px;text-align:center;color:#9aa3b5;font-size:12.5px}
+</style></head>
+<body>
+<header><div class="brand"><span class="logo"></span>示例站点</div><nav><span class="on">推荐</span><span>技术</span><span>设计</span><span>效率</span></nav><div class="search">搜索文章、站点或标签</div></header>
+<main>
+  <section class="hero"><h1>多会话浏览器 · 页面预览</h1><p>每个会话独立目录、独立 Cookie 与站点存储；同一个窗口里并行管理工作与个人身份。</p><div class="tags"><span class="tag">多身份隔离</span><span class="tag">标签管理</span><span class="tag">权限控制</span><span class="tag">后台不降频</span></div></section>
+  <div class="grid">
+    <div class="card"><span class="chip">会话隔离</span><h3>独立 Profile 目录</h3><p>Cookie、Local Storage、缓存与历史互不可见，切换身份像换了一台设备。</p></div>
+    <div class="card"><span class="chip">标签管理</span><h3>单窗口多会话标签</h3><p>全局标签条 + 会话侧栏，支持关闭后恢复标签、地址栏搜索与历史记录。</p></div>
+    <div class="card"><span class="chip">站点权限</span><h3>按会话精细授权</h3><p>摄像头、麦克风、地理位置、通知等按站点与身份分别控制，支持一键清除站点数据。</p></div>
+  </div>
+  <section class="section"><h2>最近更新</h2><div class="list">
+    <div class="row"><span class="dot d1">1</span><div><b>会话级后台节流开关</b><small>可单独关闭某个身份的定时器节流与可见性伪装，适合需要长期在线的页面。</small></div></div>
+    <div class="row"><span class="dot d2">2</span><div><b>删除会话 5 秒冷静期</b><small>输入名称确认后仍需等待冷静期结束，避免误删整个身份的登录状态。</small></div></div>
+    <div class="row"><span class="dot d3">3</span><div><b>系统托盘驻留</b><small>关闭窗口不退出，页面继续在后台运行；托盘菜单可随时显示主窗口或退出。</small></div></div>
+  </div></section>
+  <footer>本地演示页 · 用于项目截图</footer>
+</main></body></html>

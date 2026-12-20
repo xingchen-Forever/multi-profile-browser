@@ -40,6 +40,9 @@ src/renderer/
   foreground-guard.js                            页面主世界可见性守卫（由主进程 executeJavaScript 注入）
 start.bat           启动器（ASCII / CRLF / 无 BOM）
 scripts/pack.js     双平台打包脚本（Windows/Linux 目录 + zip/tar.gz 归档；npm run package:all）
+README.md           仓库首页：图标 + 徽章 + 真实截图（docs/images/）+ 功能/下载/源码运行/打包/文档导航
+docs/images/        README 真实截图（main-window / settings / session-settings / delete-confirm / site-panel / history / new-session）
+docs/demo-site/     README 主窗口截图所用本地示例页（index.html，可 python3 -m http.server 打开复现）
 ```
 
 ## 命令
