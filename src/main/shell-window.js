@@ -42,10 +42,12 @@ class ShellWindow {
       minWidth: 760,
       minHeight: 480,
       backgroundColor: '#eceef2',
-      // Linux 任务栏/窗口图标（打包后不再显示 Electron 默认图标）
-      ...(process.platform === 'linux'
-        ? { icon: path.join(__dirname, 'assets', 'icon.png') }
-        : {}),
+      // 应用图标（session-browser）：Windows 用多尺寸 ICO，Linux 用 PNG；不再显示 Electron 默认图标
+      ...(process.platform === 'win32'
+        ? { icon: path.join(__dirname, 'assets', 'icon.ico') }
+        : process.platform === 'linux'
+          ? { icon: path.join(__dirname, 'assets', 'icon.png') }
+          : {}),
       ...windowChrome,
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload', 'shell.js'),

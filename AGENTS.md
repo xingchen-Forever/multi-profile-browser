@@ -24,8 +24,10 @@ src/main/
   internal-pages.js mprofile:// 协议（历史页静态文件 + 历史 JSON 接口）
   site-panel.js     站点信息面板（透明窗口 + site:* IPC）
   tray.js           系统托盘（关闭窗口隐藏到托盘；显示/隐藏/退出菜单）
-  assets/tray.png   托盘图标（64×64）
-  assets/icon.png   Linux 应用图标（256×256，打包/任务栏用）
+  assets/tray.png   托盘图标（64×64，非 Windows）
+  assets/icon.png   应用图标 1024×1024（Linux 窗口 + 打包；深蓝圆角底 + 紫/薄荷绿双窗口）
+  assets/icon.ico   应用图标（Windows 窗口/托盘，多尺寸 16~256）
+  assets/icon.svg   应用图标矢量源文件（留档）
 src/preload/
   shell.js          contextBridge 白名单（window.shellAPI）
   menu.js           contextBridge（window.menuAPI）
@@ -142,7 +144,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 | 增删站点权限项 | `permissions.js` 的 `PERMISSIONS`（key 用 Electron permission 名，如 `geolocation`）；面板会自动多一行开关 |
 | 改历史页面 | `src/renderer/pages/history.{html,css,js}`；数据接口在 `internal-pages.js`（`GET /history`、`POST /history/clear`） |
 | 改历史字段 | `history.js`；文件在 `paths.js` 的 `historyFile`；历史页经 `mprofile://api/history` 读取 |
-| 改托盘菜单 | `tray.js` 的菜单模板与 `getMenuLabels()`；图标 `src/main/assets/tray.png`；关闭行为在 `index.js` 的 `close` 拦截与 `isQuitting` |
+| 改托盘菜单 | `tray.js` 的菜单模板与 `getMenuLabels()`；Windows 图标 `assets/icon.ico`、其他 `assets/tray.png`；关闭行为在 `index.js` 的 `close` 拦截与 `isQuitting` |
 | 改打包/发布 | `scripts/pack-linux.js`（`npm run package:linux`）；只打 `package.json` + `src/`；产物 `dist/multi-profile-browser-linux-x64/` 不入库；说明见开发文档 §18 |
 
 ## 版本控制与文档纪律

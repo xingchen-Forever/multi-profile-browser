@@ -10,7 +10,9 @@ let tray = null;
 function createTray({ onShow, onHide, onQuit }) {
   if (tray) return tray;
 
-  const image = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png'));
+  // 托盘图标：Windows 用多尺寸 ICO（含 16/20/24… 小尺寸更清晰），Linux 用 64×64 PNG
+  const iconFile = process.platform === 'win32' ? 'icon.ico' : 'tray.png';
+  const image = nativeImage.createFromPath(path.join(__dirname, 'assets', iconFile));
   tray = new Tray(image);
   tray.setToolTip('多会话浏览器');
 
