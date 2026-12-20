@@ -28,6 +28,7 @@ src/main/
   assets/icon.png   应用图标 1024×1024（Linux 窗口 + 打包；深蓝圆角底 + 紫/薄荷绿双窗口）
   assets/icon.ico   应用图标（Windows 窗口/托盘，多尺寸 16~256）
   assets/icon.svg   应用图标矢量源文件（留档）
+design/session-browser/  图标原始素材原件（session-browser.svg/.ico/.png + README.md，勿删；src/main/assets 中是改名/缩放副本）
 src/preload/
   shell.js          contextBridge 白名单（window.shellAPI）
   menu.js           contextBridge（window.menuAPI）
