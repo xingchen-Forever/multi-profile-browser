@@ -39,7 +39,7 @@ src/renderer/
   pages/history.html history.css history.js      历史独立页面（经 mprofile:// 提供）
   foreground-guard.js                            页面主世界可见性守卫（由主进程 executeJavaScript 注入）
 start.bat           启动器（ASCII / CRLF / 无 BOM）
-scripts/pack-linux.js  打包 Linux x64 目录（npm run package:linux）
+scripts/pack.js     双平台打包脚本（Windows/Linux 目录 + zip/tar.gz 归档；npm run package:all）
 ```
 
 ## 命令
@@ -53,8 +53,11 @@ start.bat smoke-restore 第二阶段：复用 smoke/userdata 重启，验证标�
 ./start.sh smoke-restore
 ./start-native-titlebar.sh  上一版窗口模式（系统原生标题栏 + 默认菜单）启动，等价 ./start.sh --native-titlebar，用于卡顿对比
 ./start.sh --disable-gpu    强制软件合成（无 GPU 服务器对照排查）；未知的 -- 开关都会透传给 Electron
-npm run package:linux       打包 Linux x64 可执行目录到 dist/multi-profile-browser-linux-x64/（@electron/packager）
-node scripts/pack-linux.js --zip-dir <目录>  离线打包：使用本地 electron-v33.4.11-linux-x64.zip
+npm run package:all        打包 Windows + Linux 可执行目录与归档到 dist/（@electron/packager；产物不入库）
+npm run package:win        仅 Windows：dist/multi-profile-browser-win32-x64/ + .zip
+npm run package:linux      仅 Linux：dist/multi-profile-browser-linux-x64/ + .tar.gz
+node scripts/pack.js --platform all --zip-dir <目录>   离线打包：目录内放 electron-v33.4.11-<platform>-x64.zip
+node scripts/pack.js --platform all --archive-only     只重新生成归档
 ```
 
 从 bash/git-bash 直接调 Electron 时必须清掉继承的环境变量，否则会退化成纯 Node 并报 `app.getPath` 未定义：
@@ -146,7 +149,7 @@ npm 装依赖加镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron
 | 改历史页面 | `src/renderer/pages/history.{html,css,js}`；数据接口在 `internal-pages.js`（`GET /history`、`POST /history/clear`） |
 | 改历史字段 | `history.js`；文件在 `paths.js` 的 `historyFile`；历史页经 `mprofile://api/history` 读取 |
 | 改托盘菜单 | `tray.js` 的菜单模板与 `getMenuLabels()`；Windows 图标 `assets/icon.ico`、其他 `assets/tray.png`；关闭行为在 `index.js` 的 `close` 拦截与 `isQuitting` |
-| 改打包/发布 | `scripts/pack-linux.js`（`npm run package:linux`）；只打 `package.json` + `src/`；产物 `dist/multi-profile-browser-linux-x64/` 不入库；说明见开发文档 §18 |
+| 改打包/发布 | `scripts/pack.js`（`npm run package:all` / `package:win` / `package:linux`）；只打 `package.json` + `src/`；产物在 `dist/`（含 `.tar.gz`/`.zip`）不入库；Release 流程见开发文档 §18 |
 
 ## 版本控制与文档纪律
 

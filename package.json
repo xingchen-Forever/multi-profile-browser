@@ -8,7 +8,9 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "smoke": "electron . --smoke",
-    "package:linux": "node scripts/pack-linux.js"
+    "package:linux": "node scripts/pack.js --platform linux",
+    "package:win": "node scripts/pack.js --platform win",
+    "package:all": "node scripts/pack.js --platform all"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
